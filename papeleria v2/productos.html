@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda — Productos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="header-container">
+        <div class="logo">
+            <img src="resources/logo.png" alt="Logo">
+        </div>
+        <nav class="main-nav">
+            <ul id="main-nav-ul"></ul>
+        </nav>
+    </div>
+</header>
+
+<section class="products section-page">
+    <h2>Productos</h2>
+    <div class="product-list" id="product-list">
+        <!-- Renderizado por JS -->
+    </div>
+</section>
+
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const products = DB.getProducts();
+    const list = document.getElementById('product-list');
+
+    if (products.length === 0) {
+        list.innerHTML = '<p style="text-align:center;color:var(--muted)">No hay productos disponibles.</p>';
+        return;
+    }
+
+    list.innerHTML = products.map(p => `
+        <div class="product-item">
+            <img src="${p.imagen}" alt="${p.nombre}" onerror="this.src='resources/placeholder.png'">
+            <h3>${p.nombre}</h3>
+            <p class="price">$${p.precio.toFixed(2)}</p>
+            <p>${p.descripcion}</p>
+            <button class="btn btn-primary" onclick="Cart.add(${p.id})">Agregar al carrito</button>
+        </div>
+    `).join('');
+});
+</script>
+</body>
+</html>

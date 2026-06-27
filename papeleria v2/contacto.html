@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda — Contacto</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="header-container">
+        <div class="logo">
+            <img src="resources/logo.png" alt="Logo">
+        </div>
+        <nav class="main-nav">
+            <ul id="main-nav-ul"></ul>
+        </nav>
+    </div>
+</header>
+
+<div class="contact-page">
+    <h1>Contacto</h1>
+    <p>¿Tienes dudas o comentarios? Escríbenos y te responderemos pronto.</p>
+
+    <div class="admin-card">
+        <div class="msg-success" id="contact-ok"></div>
+        <div class="form-group">
+            <label for="c-nombre">Nombre</label>
+            <input type="text" id="c-nombre" placeholder="Tu nombre">
+        </div>
+        <div class="form-group">
+            <label for="c-email">Correo electrónico</label>
+            <input type="email" id="c-email" placeholder="tu@correo.com">
+        </div>
+        <div class="form-group">
+            <label for="c-msg">Mensaje</label>
+            <textarea id="c-msg" rows="5" style="width:100%;padding:10px 14px;border:2px solid var(--border);border-radius:8px;font-size:15px;resize:vertical;font-family:inherit" placeholder="Escribe tu mensaje aquí..."></textarea>
+        </div>
+        <button class="form-submit" onclick="sendContact()">Enviar mensaje</button>
+    </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+function sendContact() {
+    const nombre = document.getElementById('c-nombre').value.trim();
+    const email  = document.getElementById('c-email').value.trim();
+    const msg    = document.getElementById('c-msg').value.trim();
+    if (!nombre || !email || !msg) { alert('Completa todos los campos.'); return; }
+    const okEl = document.getElementById('contact-ok');
+    okEl.textContent = '¡Mensaje enviado! Nos pondremos en contacto contigo pronto.';
+    okEl.style.display = 'block';
+    document.getElementById('c-nombre').value = '';
+    document.getElementById('c-email').value = '';
+    document.getElementById('c-msg').value = '';
+}
+</script>
+</body>
+</html>

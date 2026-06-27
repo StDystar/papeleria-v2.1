@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda — Panel de administración</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="header-container">
+        <div class="logo">
+            <img src="resources/logo.png" alt="Logo">
+        </div>
+        <nav class="main-nav">
+            <ul id="main-nav-ul"></ul>
+        </nav>
+    </div>
+</header>
+
+<div class="admin-page">
+    <h1>⚙ Panel de administración</h1>
+    <p id="admin-welcome" style="color:var(--muted);margin-bottom:20px"></p>
+
+    <div class="admin-tabs">
+        <button class="admin-tab active" onclick="switchTab('productos')">Productos</button>
+        <button class="admin-tab" onclick="switchTab('usuarios')">Usuarios</button>
+    </div>
+
+    <!-- TAB: PRODUCTOS -->
+    <div class="admin-tab-content active" id="tab-productos">
+
+        <div class="admin-card">
+            <h2 id="form-title">➕ Agregar producto</h2>
+            <div class="msg-error" id="prod-error"></div>
+            <div class="msg-success" id="prod-success"></div>
+            <div class="admin-form">
+                <input type="hidden" id="edit-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-nombre">Nombre del producto</label>
+                        <input type="text" id="prod-nombre" placeholder="Ej: Camiseta azul">
+                    </div>
+                    <div class="form-group">
+                        <label for="prod-precio">Precio ($)</label>
+                        <input type="number" id="prod-precio" placeholder="0.00" min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-imagen">Ruta de imagen</label>
+                        <input type="text" id="prod-imagen" placeholder="resources/imagen.jpg">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="prod-desc">Descripción</label>
+                    <input type="text" id="prod-desc" placeholder="Descripción breve del producto">
+                </div>
+                <div style="display:flex;gap:10px;margin-top:8px">
+                    <button class="btn btn-primary" onclick="saveProduct()">Guardar producto</button>
+                    <button class="btn btn-accent" id="btn-cancel-edit" onclick="cancelEdit()" style="display:none">Cancelar edición</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <h2>📦 Productos registrados</h2>
+            <div id="products-table-container"></div>
+        </div>
+    </div>
+
+    <!-- TAB: USUARIOS -->
+    <div class="admin-tab-content" id="tab-usuarios">
+        <div class="admin-card">
+            <h2>👥 Usuarios registrados</h2>
+            <div id="users-table-container"></div>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (!Auth.isLoggedIn() || !Auth.isAdmin()) {
+        alert('Acceso restringido. Solo administradores.');
+        window.location.href = 'index.html';
+        return;
+    }
+    const session = Auth.getSession();
+    document.getElementById('admin-welcome').textContent = 'Sesión iniciada como: ' + session.nombre + ' (' + session.email + ')';
+    renderProductsTable();
+    renderUsersTable();
+});
+
+function switchTab(tab) {
+    document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    event.target.classList.add('active');
+}
+
+/* ----- Productos ----- */
+function renderProductsTable() {
+    const products = DB.getProducts();
+    const container = document.getElementById('products-table-container');
+
+    if (products.length === 0) {
+        container.innerHTML = '<p style="color:var(--muted)">No hay productos aún.</p>';
+        return;
+    }
+
+    container.innerHTML = `
+        <table class="admin-products-table" style="width:100%">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Imagen</th>
+                    <th>Nombre</th>
+                    <th>Precio</th>
+                    <th>Descripción</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${products.map(p => `
+                    <tr>
+                        <td>#${p.id}</td>
+                        <td><img src="${p.imagen}" alt="${p.nombre}" onerror="this.src='resources/placeholder.png'"></td>
+                        <td>${p.nombre}</td>
+                        <td>$${p.precio.toFixed(2)}</td>
+                        <td style="max-width:200px;font-size:13px">${p.descripcion}</td>
+                        <td>
+                            <button class="btn btn-accent" style="font-size:13px;padding:6px 14px;margin-right:6px" onclick="editProduct(${p.id})">✏ Editar</button>
+                            <button class="btn btn-danger" style="font-size:13px;padding:6px 14px" onclick="deleteProduct(${p.id})">🗑 Eliminar</button>
+                        </td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>`;
+}
+
+function saveProduct() {
+    const id     = document.getElementById('edit-id').value;
+    const nombre = document.getElementById('prod-nombre').value.trim();
+    const precio = parseFloat(document.getElementById('prod-precio').value);
+    const imagen = document.getElementById('prod-imagen').value.trim();
+    const desc   = document.getElementById('prod-desc').value.trim();
+    const errEl  = document.getElementById('prod-error');
+    const okEl   = document.getElementById('prod-success');
+    errEl.style.display = 'none';
+    okEl.style.display = 'none';
+
+    if (!nombre || isNaN(precio) || !desc) {
+        errEl.textContent = 'Completa todos los campos obligatorios.';
+        errEl.style.display = 'block';
+        return;
+    }
+
+    const products = DB.getProducts();
+
+    if (id) {
+        // Editar
+        const idx = products.findIndex(p => p.id === parseInt(id));
+        if (idx >= 0) {
+            products[idx] = { ...products[idx], nombre, precio, descripcion: desc, imagen: imagen || products[idx].imagen };
+        }
+        okEl.textContent = 'Producto actualizado.';
+    } else {
+        // Nuevo
+        products.push({ id: Date.now(), nombre, precio, descripcion: desc, imagen: imagen || 'resources/prod1.png' });
+        okEl.textContent = 'Producto agregado correctamente.';
+    }
+
+    DB.saveProducts(products);
+    okEl.style.display = 'block';
+    clearForm();
+    renderProductsTable();
+    setTimeout(() => { okEl.style.display = 'none'; }, 2000);
+}
+
+function editProduct(id) {
+    const products = DB.getProducts();
+    const p = products.find(p => p.id === id);
+    if (!p) return;
+    document.getElementById('edit-id').value = p.id;
+    document.getElementById('prod-nombre').value = p.nombre;
+    document.getElementById('prod-precio').value = p.precio;
+    document.getElementById('prod-imagen').value = p.imagen;
+    document.getElementById('prod-desc').value = p.descripcion;
+    document.getElementById('form-title').textContent = '✏ Editando: ' + p.nombre;
+    document.getElementById('btn-cancel-edit').style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteProduct(id) {
+    if (!confirm('¿Seguro que quieres eliminar este producto?')) return;
+    DB.saveProducts(DB.getProducts().filter(p => p.id !== id));
+    renderProductsTable();
+    showToast('Producto eliminado.');
+}
+
+function cancelEdit() { clearForm(); }
+
+function clearForm() {
+    document.getElementById('edit-id').value = '';
+    document.getElementById('prod-nombre').value = '';
+    document.getElementById('prod-precio').value = '';
+    document.getElementById('prod-imagen').value = '';
+    document.getElementById('prod-desc').value = '';
+    document.getElementById('form-title').textContent = '➕ Agregar producto';
+    document.getElementById('btn-cancel-edit').style.display = 'none';
+}
+
+/* ----- Usuarios ----- */
+function renderUsersTable() {
+    const users = DB.getUsers();
+    const container = document.getElementById('users-table-container');
+
+    container.innerHTML = `
+        <table class="admin-products-table" style="width:100%">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${users.map(u => `
+                    <tr>
+                        <td>#${u.id}</td>
+                        <td>${u.nombre}</td>
+                        <td>${u.email}</td>
+                        <td><span class="${u.rol === 'admin' ? 'badge-admin' : 'badge-user'}">${u.rol}</span></td>
+                        <td>
+                            ${u.rol !== 'admin' ? `<button class="btn btn-danger" style="font-size:13px;padding:6px 14px" onclick="deleteUser(${u.id})">🗑 Eliminar</button>` : '<span style="color:var(--muted);font-size:13px">—</span>'}
+                        </td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>`;
+}
+
+function deleteUser(id) {
+    if (!confirm('¿Eliminar este usuario?')) return;
+    DB.saveUsers(DB.getUsers().filter(u => u.id !== id));
+    renderUsersTable();
+    showToast('Usuario eliminado.');
+}
+</script>
+</body>
+</html>

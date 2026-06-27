@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda — Carrito</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="header-container">
+        <div class="logo">
+            <img src="resources/logo.png" alt="Logo">
+        </div>
+        <nav class="main-nav">
+            <ul id="main-nav-ul"></ul>
+        </nav>
+    </div>
+</header>
+
+<div class="cart-page">
+    <h1>🛒 Carrito de compra</h1>
+    <div id="cart-content"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (!Auth.isLoggedIn()) { window.location.href = 'login.html'; return; }
+    renderCart();
+});
+
+function renderCart() {
+    const cart = Cart.get();
+    const container = document.getElementById('cart-content');
+
+    if (cart.length === 0) {
+        container.innerHTML = `
+            <div class="cart-empty">
+                <p>Tu carrito está vacío.</p>
+                <a href="productos.html" class="btn btn-primary">Ver productos</a>
+            </div>`;
+        return;
+    }
+
+    const rows = cart.map(item => `
+        <tr>
+            <td><img src="${item.imagen}" alt="${item.nombre}" onerror="this.src='resources/placeholder.png'"></td>
+            <td><strong>${item.nombre}</strong></td>
+            <td>$${item.precio.toFixed(2)}</td>
+            <td>
+                <div class="qty-control">
+                    <button onclick="changeQty(${item.id}, -1)">−</button>
+                    <span>${item.cantidad}</span>
+                    <button onclick="changeQty(${item.id}, 1)">+</button>
+                </div>
+            </td>
+            <td>$${(item.precio * item.cantidad).toFixed(2)}</td>
+            <td><button class="btn-remove" onclick="removeItem(${item.id})" title="Eliminar">✕</button></td>
+        </tr>
+    `).join('');
+
+    const total = Cart.total();
+
+    container.innerHTML = `
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th>Imagen</th>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th>Cantidad</th>
+                    <th>Subtotal</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <div class="cart-summary">
+            <div class="total">Total: <span>$${total.toFixed(2)}</span></div>
+            <button class="btn btn-danger" onclick="clearCart()" style="margin-right:12px">Vaciar carrito</button>
+            <button class="btn btn-primary" onclick="checkout()">Finalizar compra</button>
+        </div>`;
+}
+
+function changeQty(id, delta) { Cart.updateQty(id, delta); renderCart(); }
+function removeItem(id) { Cart.remove(id); renderCart(); }
+function clearCart() { Cart.clear(); renderCart(); }
+function checkout() {
+    Cart.clear();
+    document.getElementById('cart-content').innerHTML = `
+        <div class="cart-empty">
+            <p style="font-size:1.3rem">✅ ¡Pedido realizado con éxito!</p>
+            <p>Gracias por tu compra.</p>
+            <a href="productos.html" class="btn btn-primary">Seguir comprando</a>
+        </div>`;
+}
+</script>
+</body>
+</html>
